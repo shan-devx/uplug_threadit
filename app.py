@@ -4,6 +4,8 @@ import signal
 
 password = str() # !!! rn it's not encrypted
 
+# matplot window which show graph of how many messages each user have sent (or atleast are in db)
+
 class Auth(customtkinter.CTkToplevel):
     def __init__(self, master, user):
         super().__init__(master)
@@ -36,6 +38,7 @@ class FeedFrame(customtkinter.CTkScrollableFrame):
     def __init__(self, master, payload):
         super().__init__(master)
 
+        self.master = master
         self.payload_count = 0
 
         payload.set_on_payload(self.on_payload)
@@ -44,18 +47,24 @@ class FeedFrame(customtkinter.CTkScrollableFrame):
         payload.set_on_payload(_on_payload)
     
     def on_payload(self, msg, username):
-        m = username + ":- " + msg
-        msg = customtkinter.CTkLabel(self, text=m, anchor="w")
-        msg.grid(row=self.payload_count, column=0, sticky="ew")
+        block = customtkinter.CTkFrame(self)
+        block.grid(row=self.payload_count, column=0, sticky="ew")
+
+        username_label = customtkinter.CTkLabel(block, text=username, height=0, 
+            text_color=customtkinter.ThemeManager.theme["CTkButton"]["fg_color"])
+        username_label.grid(row=0, column=0, pady=0, sticky="w")
+        msg_label = customtkinter.CTkLabel(block, text=msg, height=0)
+        msg_label.grid(row=1, column=0,pady=(0, 10), sticky="w")
 
         self.payload_count += 1
 
 class MsgFrame(customtkinter.CTkFrame):
-    def __init__(self, master, on_payload, payload):
+    def __init__(self, master, on_payload, payload, close):
         super().__init__(master)
 
         self.on_payload = on_payload
         self.payload = payload
+        self.close = close
 
         self.grid_columnconfigure(0, weight=1)
 
@@ -74,7 +83,7 @@ class MsgFrame(customtkinter.CTkFrame):
             if self.payload.post(msg, password) != 0:
                 # !!! FIX THIS IN v0.2(p2p_uplug)
                 print("password is wrong")
-                self.winfo_toplevel().destroy()
+                self.close()
             self.entry.delete(0, "end")
 
 
@@ -82,20 +91,22 @@ class App(customtkinter.CTk):
     def __init__(self, db, user, payload):
         super().__init__()
 
+        customtkinter.set_default_color_theme("gold")
+
         self.title("uplug_threadit")
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
-        self.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.protocol("WM_DELETE_WINDOW", self.close)
 
         auth_window = Auth(self, user)
-        auth_window.protocol("WM_DELETE_WINDOW", self.destroy)
+        auth_window.protocol("WM_DELETE_WINDOW", self.close)
 
         self.feed_frame = FeedFrame(self, payload)
         self.feed_frame.grid(column=0, row=0, padx=10, pady=10, sticky="nsew")
         db.load()
 
-        self.msg_frame = MsgFrame(self, self.feed_frame.on_payload, payload)
+        self.msg_frame = MsgFrame(self, self.feed_frame.on_payload, payload, self.close)
         self.msg_frame.grid(column=0, row=1, padx=10, pady=10, sticky = "ew")
 
-    def on_close(self):
+    def close(self):
         os.kill(os.getpid(), signal.SIGINT)
