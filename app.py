@@ -1,6 +1,7 @@
 import customtkinter
 import os
 import signal
+from tkinter import filedialog
 
 import multimedia
 
@@ -45,29 +46,38 @@ class FeedFrame(customtkinter.CTkScrollableFrame):
 
         payload.set_on_payload(self.on_payload)
         def _on_payload(msg):
-            data = "".join(map(chr, msg.buffer()))
-            if len(data) <= 1:
-                return
-            msg_type = data[0]
-            self.on_payload(data[0], data[1:], msg.user_name())
+            self.on_payload(msg.buffer(), msg.user_name())
         payload.set_on_payload(_on_payload)
     
-    def on_payload(self, msg_type , msg, username):
+    def on_payload(self, data, username):
+        if len(data) <= 1:
+            print("bad data")
+            return
+
         block = customtkinter.CTkFrame(self)
         block.grid(row=self.payload_count, column=0, sticky="ew")
 
         username_label = customtkinter.CTkLabel(block, text=username, height=0, 
             text_color=customtkinter.ThemeManager.theme["CTkButton"]["fg_color"])
         username_label.grid(row=0, column=0, pady=0, sticky="w")
-        print(msg)
-        if msg_type == "t":
-            msg_label = customtkinter.CTkLabel(block, text=msg, height=0)
+
+        msg_type = data[0]
+        if msg_type == ord(b"t") or msg_type == "t":
+            if msg_type == ord(b"t"):
+                message = "".join(map(chr, data[1:]))
+            else:
+                message = data[1:]
+            msg_label = customtkinter.CTkLabel(block, text=message, height=0)
             msg_label.grid(row=1, column=0,pady=(0, 10), sticky="w")
-        elif msg_type == "v":
-            screen = multimedia.Screen(self, msg)
-            screen.grid(row=1, column=0, pady=(0, 10), sticky="nsew")
-            block.grid_columnconfigure(1, weight=1)
-            block.grid_rowconfigure(0, weight=1)
+        elif msg_type == ord(b"v"):
+            screen = multimedia.Screen(block, bytes(data[1:]))
+            screen.grid(row=1, column=0, pady=(5, 10), sticky="nsew")
+            screen.bind("<Button-1>", screen.toggle_mute)
+            block.grid_columnconfigure(0, weight=1)
+            block.grid_rowconfigure(1, weight=1, minsize=200)
+        else:
+            # shouldn't encounter this
+            print("problem in payload")
 
         self.payload_count += 1
 
@@ -84,21 +94,37 @@ class MsgFrame(customtkinter.CTkFrame):
         self.entry = customtkinter.CTkEntry(self, placeholder_text="message")
         self.entry.grid(row=0, column=0, padx=(0, 10), sticky="ew")
         self.entry.bind("<Return>", lambda event: self.post())
+        
+        self.media_file_location = ()
+        self.media_button = customtkinter.CTkButton(self, text="Media", command=self.askf)
+        self.media_button.grid(row=0, column=1)
 
         self.send_button = customtkinter.CTkButton(self, text="Send", command=self.post)
-        self.send_button.grid(row=0, column=1)
+        self.send_button.grid(row=0, column=2)
 
+    def askf(self):
+        self.media_file_location = filedialog.askopenfilename()
+        if self.media_file_location != ():
+            self.post()
 
     def post(self):
-        msg = self.entry.get().strip()
-        if msg:
-            self.on_payload("t" ,msg, "you")
+        print("tried")
+        if self.media_file_location == ():
+            msg = "t" + self.entry.get().strip()
+            if msg:
+                self.on_payload(msg, "you")
+                if self.payload.post(msg, password) != 0:
+                    # !!! FIX THIS IN v0.2(p2p_uplug)
+                    print("password is wrong")
+                    self.close()
+                self.entry.delete(0, "end")
+        else:
+            msg = b"v" + open(self.media_file_location, "rb").read()
+            self.on_payload(msg, "you")
             if self.payload.post(msg, password) != 0:
-                # !!! FIX THIS IN v0.2(p2p_uplug)
                 print("password is wrong")
                 self.close()
-            self.entry.delete(0, "end")
-
+            self.media_file_location = ()
 
 class App(customtkinter.CTk):
     def __init__(self, db, user, payload):
@@ -122,4 +148,5 @@ class App(customtkinter.CTk):
         self.msg_frame.grid(column=0, row=1, padx=10, pady=10, sticky = "ew")
 
     def close(self):
+        multimedia.Screen.kill_all()
         os.kill(os.getpid(), signal.SIGINT)
