@@ -7,8 +7,6 @@ import multimedia
 
 password = str() # !!! rn it's not encrypted
 
-# matplot window which show graph of how many messages each user have sent (or atleast are in db)
-
 class Auth(customtkinter.CTkToplevel):
     def __init__(self, master, user):
         super().__init__(master)
@@ -72,9 +70,14 @@ class FeedFrame(customtkinter.CTkScrollableFrame):
         elif msg_type == ord(b"v"):
             screen = multimedia.Screen(block, bytes(data[1:]))
             screen.grid(row=1, column=0, pady=(5, 10), sticky="nsew")
-            screen.bind("<Button-1>", screen.toggle_mute)
+            screen.bind("<Button-1>", screen.toggle_play)
             block.grid_columnconfigure(0, weight=1)
             block.grid_rowconfigure(1, weight=1, minsize=200)
+
+            vol_slider = customtkinter.CTkSlider(block, 
+                from_=0, to=100, command=screen.set_vol)
+            vol_slider.set(100)
+            vol_slider.grid(row=2, column=0, pady=(0, 5))
         else:
             # shouldn't encounter this
             print("problem in payload")
@@ -97,7 +100,7 @@ class MsgFrame(customtkinter.CTkFrame):
         
         self.media_file_location = ()
         self.media_button = customtkinter.CTkButton(self, text="Media", command=self.askf)
-        self.media_button.grid(row=0, column=1)
+        self.media_button.grid(row=0, column=1, padx=(0,5))
 
         self.send_button = customtkinter.CTkButton(self, text="Send", command=self.post)
         self.send_button.grid(row=0, column=2)
@@ -108,7 +111,6 @@ class MsgFrame(customtkinter.CTkFrame):
             self.post()
 
     def post(self):
-        print("tried")
         if self.media_file_location == ():
             msg = "t" + self.entry.get().strip()
             if msg:
@@ -130,7 +132,7 @@ class App(customtkinter.CTk):
     def __init__(self, db, user, payload):
         super().__init__()
 
-        customtkinter.set_default_color_theme("gold")
+        customtkinter.set_default_color_theme("green")
 
         self.title("uplug_threadit")
         self.grid_columnconfigure(0, weight=1)

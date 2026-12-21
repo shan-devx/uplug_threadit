@@ -10,7 +10,7 @@ class Screen(tkinter.Frame):
     def __init__(self, master, media):
         super().__init__(master)
 
-        self.set_mute = True
+        self.play = False
 
         self.temp = tempfile.NamedTemporaryFile()
         self.temp.write(media)
@@ -26,13 +26,18 @@ class Screen(tkinter.Frame):
 
     def start(self):
         self.player.set_xwindow(self.winfo_id()) # for x11 only
-        self.player.play()
 
         screen_list.append(self)
 
-    def toggle_mute(self, event):
-        self.set_mute = not self.set_mute
-        self.player.audio_set_mute(self.set_mute)
+    def toggle_play(self, event):
+        self.play = not self.play
+        if self.play:
+            self.player.play()
+        else:
+            self.player.pause()
+
+    def set_vol(self, value):
+        self.player.audio_set_volume(int(value))
 
     @staticmethod
     def kill_all():
