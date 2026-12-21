@@ -106,7 +106,13 @@ class MsgFrame(customtkinter.CTkFrame):
         self.send_button.grid(row=0, column=2)
 
     def askf(self):
-        self.media_file_location = filedialog.askopenfilename()
+        filetypes = (
+            ("Audio files", "*.mp3", "*.flac", "*.ogg"),
+            ("Video files", "*.mp4", "*.mov"),
+            ("Image files", "*.png", "*.jpeg", "*.jpg"),
+            ("All files", "*"),
+        )
+        self.media_file_location = filedialog.askopenfilename(filetypes=(("")))
         if self.media_file_location != ():
             self.post()
 
