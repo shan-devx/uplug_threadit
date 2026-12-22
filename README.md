@@ -1,6 +1,10 @@
 # uplug_threadit
 A peer to peer messaging app written with the help of [p2p_uplug library](https://github.com/shan-devx/p2p_uplug) , customtkinter and vlclib.
 
+<img width="1360" height="748" alt="image" src="https://github.com/user-attachments/assets/e66eb521-a585-4f8e-97c0-f85442bbc895" />
+<img width="1360" height="745" alt="image" src="https://github.com/user-attachments/assets/da228644-4696-4412-9f05-562a2aa1afa0" />
+
+
 # Supported platforms
 - Linux
 
