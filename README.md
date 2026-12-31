@@ -17,6 +17,10 @@ A peer to peer messaging app written with the help of [p2p_uplug library](https:
 - libsodium runtime library (libsodium.so.26) (`sudo pacman -S libsodium`)
 - p2p_uplug library
 
+***Runtime dependences***
+(required for running tarball executable)
+- libsodium runtime library (libsodium.so.26) (`sudo pacman -S libsodium`)
+
 # Installing and running on linux
 ```bash
 git clone https://github.com/shan-devx/uplug_threadit.git
